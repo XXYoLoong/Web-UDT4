@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UDT 网络传输控制台</title>
+    <link rel="stylesheet" href="css/modules/variables.css">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/modules/ai-chat.css">
+    <link rel="stylesheet" href="css/modules/connection.css">
+    <link rel="stylesheet" href="css/modules/monitor.css">
+    <link rel="stylesheet" href="css/modules/welcome.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/uplot@1.6.24/dist/uPlot.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/uplot@1.6.24/dist/uPlot.iife.min.js"></script>
+</head>
+<body>
+    <!-- 登录界面 -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-container">
+            <div class="login-header">
+                <div class="login-logo">⚡</div>
+                <h1>UDT Console</h1>
+                <p>UDP-based Data Transfer Library</p>
+            </div>
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <div class="input-with-icon">
+                        <span class="input-icon">👤</span>
+                        <input type="text" id="loginUsername" placeholder="请输入用户名" autocomplete="username" required>
+                        <div id="usernameSuggestions" class="username-suggestions"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <div class="input-with-icon">
+                        <span class="input-icon">🔒</span>
+                        <input type="password" id="loginPassword" placeholder="请输入密码" autocomplete="current-password" required>
+                        <button type="button" id="togglePassword" class="password-toggle" title="显示/隐藏密码">
+                            <span class="eye-icon">👁️</span>
+                        </button>
+                    </div>
+                    <div id="passwordStrength" class="password-strength"></div>
+                </div>
+                <div class="form-group">
+                    <div class="login-options">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="rememberPassword">
+                            <span>记住密码</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="autoLogin">
+                            <span>自动登录</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group" id="captchaGroup" style="display: none;">
+                    <label>验证码</label>
+                    <div class="captcha-container">
+                        <input type="text" id="loginCaptcha" placeholder="请输入验证码" maxlength="4">
+                        <canvas id="captchaCanvas" class="captcha-canvas" title="点击刷新验证码"></canvas>
+                    </div>
+                </div>
+                <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block">
+                    <span class="btn-text">登录</span>
+                    <span class="btn-loading" style="display: none;">
+                        <span class="loading-spinner"></span>
+                        <span>登录中...</span>
+                    </span>
+                </button>
+                <div id="loginError" class="login-error"></div>
+            </form>
+            <div class="login-footer">
+                <div class="login-footer-links">
+                    <a href="#" id="forgotPasswordLink">忘记密码？</a>
+                    <span class="separator">|</span>
+                    <a href="#" id="registerLink">注册账号</a>
+                </div>
+                <div class="login-footer-info">
+                    <p>默认账号: <strong>admin</strong> / <strong>admin</strong></p>
+                    <p class="login-history-hint">最近登录的用户将显示在用户名输入框下方</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 欢迎页面 -->
+    <div id="welcomeOverlay" class="welcome-overlay" style="display: none;">
+        <div class="welcome-container">
+            <div class="welcome-icon">⚡</div>
+            <h1 class="welcome-title">欢迎使用 UDT Console</h1>
+            <p class="welcome-subtitle">UDP-based Data Transfer Library v4</p>
+            <p class="welcome-message">
+                强大的网络传输控制台，助您轻松管理UDT连接、监控性能、处理数据传输。<br>
+                让我们开始您的网络传输之旅吧！
+            </p>
+            <div class="welcome-actions">
+                <button id="welcomeGoDashboardBtn" class="welcome-btn welcome-btn-primary">
+                    <span>🚀</span>
+                    <span>前往仪表盘</span>
+                </button>
+                <button id="welcomeSkipBtn" class="welcome-btn welcome-btn-secondary">
+                    <span>稍后再说</span>
+                </button>
+            </div>
+            <div class="welcome-features">
+                <div class="welcome-feature">
+                    <div class="welcome-feature-icon">🔌</div>
+                    <div class="welcome-feature-text">连接管理</div>
+                </div>
+                <div class="welcome-feature">
+                    <div class="welcome-feature-icon">📊</div>
+                    <div class="welcome-feature-text">性能监控</div>
+                </div>
+                <div class="welcome-feature">
+                    <div class="welcome-feature-icon">🤖</div>
+                    <div class="welcome-feature-text">AI助手</div>
+                </div>
+                <div class="welcome-feature">
+                    <div class="welcome-feature-icon">⚙️</div>
+                    <div class="welcome-feature-text">灵活配置</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主应用界面 -->
+    <div id="mainApp" class="main-app" style="display: none;">
+    <div class="background-animation"></div>
+    <div class="container">
+        <!-- 固定导航栏 -->
+        <nav class="main-navbar" id="mainNavbar">
+            <div class="navbar-container">
+                <div class="navbar-brand">
+                    <span class="nav-icon">⚡</span>
+                    <span class="nav-title">UDT Console</span>
+                </div>
+                <div class="navbar-menu" id="navbarMenu">
+                    <!-- 核心功能 -->
+                    <a href="#dashboard" class="nav-link" data-section="dashboard">
+                        <span class="nav-link-icon">🏠</span>
+                        <span class="nav-link-text">仪表板</span>
+                    </a>
+                    <a href="#connection" class="nav-link" data-section="connection">
+                        <span class="nav-link-icon">🔌</span>
+                        <span class="nav-link-text">连接</span>
+                    </a>
+                    <a href="#data" class="nav-link" data-section="data">
+                        <span class="nav-link-icon">📡</span>
+                        <span class="nav-link-text">传输</span>
+                    </a>
+                    <a href="#monitor" class="nav-link" data-section="monitor">
+                        <span class="nav-link-icon">📊</span>
+                        <span class="nav-link-text">监控</span>
+                    </a>
+                    
+                    <!-- 高级功能下拉菜单 -->
+                    <div class="nav-dropdown">
+                        <button class="nav-link nav-dropdown-toggle" type="button">
+                            <span class="nav-link-icon">🔧</span>
+                            <span class="nav-link-text">高级</span>
+                            <span class="dropdown-arrow">▼</span>
+                        </button>
+                        <div class="nav-dropdown-menu">
+                            <a href="#config" class="nav-dropdown-item" data-section="config">
+                                <span class="dropdown-icon">⚙️</span>
+                                <span>UDT配置</span>
+                            </a>
+                            <a href="#udf" class="nav-dropdown-item" data-section="udf">
+                                <span class="dropdown-icon">🔧</span>
+                                <span>UDF函数</span>
+                            </a>
+                            <a href="#pipeline" class="nav-dropdown-item" data-section="pipeline">
+                                <span class="dropdown-icon">🔄</span>
+                                <span>数据管道</span>
+                            </a>
+                            <a href="#profiles" class="nav-dropdown-item" data-section="profiles">
+                                <span class="dropdown-icon">📋</span>
+                                <span>配置管理</span>
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- 日志 -->
+                    <a href="#logs" class="nav-link" data-section="logs">
+                        <span class="nav-link-icon">📝</span>
+                        <span class="nav-link-text">日志</span>
+                    </a>
+                </div>
+                <button class="navbar-toggle" id="navbarToggle" aria-label="切换导航菜单">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </nav>
+
+        <header class="main-header">
+            <div class="header-decoration"></div>
+            <div class="header-content">
+                <div class="logo-section">
+                    <div class="logo-icon">
+                        <div class="logo-glow"></div>
+                        <span>⚡</span>
+                    </div>
+                    <div class="logo-text">
+                        <h1>UDT 网络传输控制台</h1>
+                        <p class="subtitle">UDP-based Data Transfer Library v4</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <!-- 全局搜索按钮 -->
+                    <button id="globalSearchBtn" class="header-search-btn" title="全局搜索 (Ctrl+K)">
+                        <span class="search-icon">🔍</span>
+                    </button>
+                    <!-- 通知中心按钮 -->
+                    <button id="notificationsBtn" class="header-notifications-btn" title="通知中心">
+                        <span class="notifications-icon">🔔</span>
+                        <span id="notificationBadge" class="notification-badge" style="display: none;">0</span>
+                    </button>
+                    <div class="header-badge">
+                        <span class="badge-dot"></span>
+                        <span>实时监控中</span>
+                    </div>
+                    <div class="user-info" id="userInfo">
+                        <div class="user-avatar">
+                            <span id="userAvatarText">A</span>
+                        </div>
+                        <div class="user-details">
+                            <span class="user-name" id="userName">管理员</span>
+                            <span class="user-role" id="userRole">Administrator</span>
+                        </div>
+                        <div class="user-menu" id="userMenu">
+                            <button class="user-menu-toggle" id="userMenuToggle">▼</button>
+                            <div class="user-menu-dropdown" id="userMenuDropdown">
+                                <div class="user-menu-item" id="viewProfile">
+                                    <span class="menu-icon">👤</span>
+                                    <span>个人资料</span>
+                                </div>
+                                <div class="user-menu-item" id="changePassword">
+                                    <span class="menu-icon">🔑</span>
+                                    <span>修改密码</span>
+                                </div>
+                                <div class="user-menu-item" id="loginHistory">
+                                    <span class="menu-icon">📋</span>
+                                    <span>登录历史</span>
+                                </div>
+                                <div class="user-menu-divider"></div>
+                                <div class="user-menu-item" id="logoutBtn">
+                                    <span class="menu-icon">🚪</span>
+                                    <span>退出登录</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button id="themeToggle" class="theme-toggle" title="切换主题">
+                        <span class="theme-icon">🌙</span>
+                        <span class="theme-text">黑夜</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 页面容器 -->
+        <div id="pageContainer" class="page-container">
+            <!-- 仪表板/概览页面 -->
+            <div id="page-dashboard" class="page-content active">
+                <div class="page-header">
+                    <div class="page-header-content">
+                        <div class="page-header-icon">📊</div>
+                        <div class="page-header-text">
+                            <h1>系统概览</h1>
+                            <p>实时监控系统状态和关键指标</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="main-content">
+                    <!-- 关键指标卡片 -->
+                    <section class="panel dashboard-panel">
+                        <div class="panel-header">
+                            <div class="panel-icon minimal-icon"></div>
+                            <h2>系统状态</h2>
+                        </div>
+                        <div class="dashboard-stats-grid">
+                            <div class="dashboard-stat-card">
+                                <div class="stat-icon-wrapper">
+                                    <span class="stat-icon-large">🔌</span>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-label">连接状态</div>
+                                    <div class="stat-value-large" id="dashboardConnectionStatus">未连接</div>
+                                </div>
+                            </div>
+                            <div class="dashboard-stat-card">
+                                <div class="stat-icon-wrapper">
+                                    <span class="stat-icon-large">📡</span>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-label">传输速率</div>
+                                    <div class="stat-value-large" id="dashboardTransferRate">0 Mbps</div>
+                                </div>
+                            </div>
+                            <div class="dashboard-stat-card">
+                                <div class="stat-icon-wrapper">
+                                    <span class="stat-icon-large">⏱️</span>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-label">平均延迟</div>
+                                    <div class="stat-value-large" id="dashboardAvgRTT">0 ms</div>
+                                </div>
+                            </div>
+                            <div class="dashboard-stat-card">
+                                <div class="stat-icon-wrapper">
+                                    <span class="stat-icon-large">📦</span>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-label">数据包丢失率</div>
+                                    <div class="stat-value-large" id="dashboardPacketLoss">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 快速操作 -->
+                    <section class="panel dashboard-panel">
+                        <div class="panel-header">
+                            <div class="panel-icon minimal-icon"></div>
+                            <h2>快速操作</h2>
+                        </div>
+                        <div class="dashboard-quick-actions">
+                            <button class="quick-action-card" data-action="connect">
+                                <span class="action-icon">🔌</span>
+                                <span class="action-label">建立连接</span>
+                            </button>
+                            <button class="quick-action-card" data-action="monitor">
+                                <span class="action-icon">📊</span>
+                                <span class="action-label">开始监控</span>
+                            </button>
+                            <button class="quick-action-card" data-action="export">
+                                <span class="action-icon">📤</span>
+                                <span class="action-label">导出数据</span>
+                            </button>
+                            <button class="quick-action-card" data-action="config">
+                                <span class="action-icon">⚙️</span>
+                                <span class="action-label">配置管理</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- 最近活动 -->
+                    <section class="panel dashboard-panel">
+                        <div class="panel-header">
+                            <div class="panel-icon minimal-icon"></div>
+                            <h2>最近活动</h2>
+                        </div>
+                        <div id="dashboardRecentActivity" class="dashboard-activity-list">
+                            <div class="activity-empty">暂无活动记录</div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- 连接管理页面 -->
+            <div id="page-connection" class="page-content">
+                <div class="main-content">
+                    <!-- 连接控制面板 -->
+                    <section id="connection" class="panel connection-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>连接管理</h2>
+                </div>
+                <div class="form-group">
+                    <label>模式选择：</label>
+                    <select id="modeSelect">
+                        <option value="client">客户端模式</option>
+                        <option value="server">服务器模式</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>服务器地址：</label>
+                    <input type="text" id="serverAddr" placeholder="127.0.0.1" value="127.0.0.1">
+                </div>
+                <div class="form-group">
+                    <label>端口：</label>
+                    <input type="number" id="serverPort" placeholder="9000" value="9000">
+                </div>
+                <div class="button-group">
+                    <button id="connectBtn" class="btn btn-primary">连接</button>
+                    <button id="disconnectBtn" class="btn btn-secondary" disabled>断开</button>
+                    <button id="startServerBtn" class="btn btn-success">启动服务器</button>
+                    <button id="stopServerBtn" class="btn btn-danger" disabled>停止服务器</button>
+                </div>
+                <div id="connectionStatus" class="status-indicator">
+                    <span class="status-dot disconnected"></span>
+                    <span>未连接</span>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- UDT配置页面 -->
+            <div id="page-config" class="page-content">
+                <div class="main-content">
+                    <!-- 配置面板 -->
+                    <section id="config" class="panel config-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>UDT 配置</h2>
+                </div>
+                <div class="config-grid">
+                    <div class="form-group">
+                        <label>MSS (最大段大小)：</label>
+                        <input type="number" id="mss" value="1500" min="576" max="9000">
+                    </div>
+                    <div class="form-group">
+                        <label>发送缓冲区 (字节)：</label>
+                        <input type="number" id="sndBuf" value="10000000">
+                    </div>
+                    <div class="form-group">
+                        <label>接收缓冲区 (字节)：</label>
+                        <input type="number" id="rcvBuf" value="10000000">
+                    </div>
+                    <div class="form-group">
+                        <label>UDP 发送缓冲区：</label>
+                        <input type="number" id="udpSndBuf" value="10000000">
+                    </div>
+                    <div class="form-group">
+                        <label>UDP 接收缓冲区：</label>
+                        <input type="number" id="udpRcvBuf" value="10000000">
+                    </div>
+                    <div class="form-group">
+                        <label>最大带宽 (字节/秒)：</label>
+                        <input type="number" id="maxBW" value="12500000">
+                    </div>
+                </div>
+                <button id="applyConfigBtn" class="btn btn-primary">应用配置</button>
+            </section>
+                </div>
+            </div>
+
+            <!-- 数据传输页面 -->
+            <div id="page-data" class="page-content">
+                <div class="main-content">
+                    <!-- 数据传输面板 -->
+                    <section id="data" class="panel data-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>数据传输</h2>
+                </div>
+                <div class="data-panel-grid">
+                    <div class="data-block send-block">
+                        <div class="block-title">
+                            <div class="title-text">
+                                <h3>发送数据</h3>
+                                <p>支持文本、脚本或快速文件发送</p>
+                            </div>
+                            <span class="block-tag">SEND</span>
+                        </div>
+                        <textarea id="sendData" placeholder="输入要发送的数据..." rows="6"></textarea>
+                        <div class="button-group compact">
+                            <button id="sendBtn" class="btn btn-primary" disabled>发送数据</button>
+                            <button id="sendFileBtn" class="btn btn-info" disabled>发送文件</button>
+                        </div>
+                    </div>
+                    <div class="data-block receive-block">
+                        <div class="block-title">
+                            <div class="title-text">
+                                <h3>接收数据</h3>
+                                <p>实时滚动显示最近数据</p>
+                            </div>
+                            <span class="block-tag calm">RECV</span>
+                        </div>
+                        <textarea id="receiveData" readonly rows="7" placeholder="接收到的数据将显示在这里..."></textarea>
+                        <div class="button-group compact align-end">
+                            <button id="clearReceiveBtn" class="btn btn-secondary">清空接收区</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 性能监控页面 -->
+            <div id="page-monitor" class="page-content">
+                <div class="main-content">
+                    <!-- 性能监控面板 -->
+                    <section id="monitor" class="panel monitor-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>性能监控</h2>
+                </div>
+                
+                <!-- 可视化组件网格 -->
+                <div class="visualization-grid">
+                    <!-- 实时数据流可视化 -->
+                    <div class="viz-card">
+                        <div class="viz-header">
+                            <h3>实时数据流</h3>
+                            <span class="viz-badge">LIVE</span>
+                        </div>
+                        <div id="dataFlowViz" class="viz-canvas-container"></div>
+                    </div>
+
+                    <!-- 网络拓扑 -->
+                    <div class="viz-card">
+                        <div class="viz-header">
+                            <h3>网络拓扑</h3>
+                            <span class="viz-badge">TOPOLOGY</span>
+                        </div>
+                        <div id="networkTopology" class="viz-canvas-container"></div>
+                    </div>
+                </div>
+
+                <!-- 图表区域 -->
+                <div class="chart-container">
+                    <div class="chart-tabs">
+                        <button class="chart-tab active" data-chart="rate">速率</button>
+                        <button class="chart-tab" data-chart="rtt">延迟</button>
+                        <button class="chart-tab" data-chart="packets">数据包</button>
+                    </div>
+                    <div class="chart-wrapper">
+                        <div id="performanceChart"></div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card stat-card-primary">
+                        <div class="stat-card-bg"></div>
+                        <div class="stat-icon stat-icon-primary"></div>
+                        <div class="stat-content">
+                            <div class="stat-label">发送速率</div>
+                            <div class="stat-value" id="sendRate">0.00</div>
+                            <div class="stat-unit">Mbps</div>
+                        </div>
+                        <div class="stat-trend up">
+                            <span>↑</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-success">
+                        <div class="stat-card-bg"></div>
+                        <div class="stat-icon stat-icon-success"></div>
+                        <div class="stat-content">
+                            <div class="stat-label">接收速率</div>
+                            <div class="stat-value" id="recvRate">0.00</div>
+                            <div class="stat-unit">Mbps</div>
+                        </div>
+                        <div class="stat-trend up">
+                            <span>↑</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-info">
+                        <div class="stat-card-bg"></div>
+                        <div class="stat-icon stat-icon-info"></div>
+                        <div class="stat-content">
+                            <div class="stat-label">RTT 延迟</div>
+                            <div class="stat-value" id="rtt">0</div>
+                            <div class="stat-unit">ms</div>
+                        </div>
+                        <div class="stat-trend down">
+                            <span>↓</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-warning">
+                        <div class="stat-card-bg"></div>
+                        <div class="stat-icon stat-icon-warning"></div>
+                        <div class="stat-content">
+                            <div class="stat-label">拥塞窗口</div>
+                            <div class="stat-value" id="cwnd">0</div>
+                            <div class="stat-unit">packets</div>
+                        </div>
+                        <div class="stat-trend up">
+                            <span>↑</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-secondary">
+                        <div class="stat-card-bg"></div>
+                        <div class="stat-icon stat-icon-secondary"></div>
+                        <div class="stat-content">
+                            <div class="stat-label">发送包数</div>
+                            <div class="stat-value" id="pktSent">0</div>
+                            <div class="stat-unit">packets</div>
+                        </div>
+                        <div class="stat-trend up">
+                            <span>↑</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-secondary">
+                        <div class="stat-card-bg"></div>
+                        <div class="stat-icon stat-icon-secondary"></div>
+                        <div class="stat-content">
+                            <div class="stat-label">接收包数</div>
+                            <div class="stat-value" id="pktRecv">0</div>
+                            <div class="stat-unit">packets</div>
+                        </div>
+                        <div class="stat-trend up">
+                            <span>↑</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-danger">
+                        <div class="stat-card-bg"></div>
+                        <div class="stat-icon stat-icon-danger"></div>
+                        <div class="stat-content">
+                            <div class="stat-label">丢失包数</div>
+                            <div class="stat-value" id="pktLoss">0</div>
+                            <div class="stat-unit">packets</div>
+                        </div>
+                        <div class="stat-trend neutral">
+                            <span>—</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-danger">
+                        <div class="stat-card-bg"></div>
+                        <div class="stat-icon stat-icon-danger"></div>
+                        <div class="stat-content">
+                            <div class="stat-label">重传包数</div>
+                            <div class="stat-value" id="pktRetrans">0</div>
+                            <div class="stat-unit">packets</div>
+                        </div>
+                        <div class="stat-trend neutral">
+                            <span>—</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- 历史统计面板 -->
+                <div class="history-stats-panel">
+                    <div class="history-header">
+                        <h3>传输历史统计</h3>
+                        <button id="clearHistoryBtn" class="btn btn-secondary btn-small">清空历史</button>
+                    </div>
+                    <div class="history-grid">
+                        <div class="history-item">
+                            <div class="history-label">总发送量</div>
+                            <div class="history-value" id="totalSent">0 MB</div>
+                        </div>
+                        <div class="history-item">
+                            <div class="history-label">总接收量</div>
+                            <div class="history-value" id="totalRecv">0 MB</div>
+                        </div>
+                        <div class="history-item">
+                            <div class="history-label">峰值速率</div>
+                            <div class="history-value" id="peakRate">0 Mbps</div>
+                        </div>
+                        <div class="history-item">
+                            <div class="history-label">平均延迟</div>
+                            <div class="history-value" id="avgRTT">0 ms</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button id="startMonitorBtn" class="btn btn-success">开始监控</button>
+                    <button id="stopMonitorBtn" class="btn btn-danger" disabled>停止监控</button>
+                    <button id="resetStatsBtn" class="btn btn-secondary">重置统计</button>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- UDF函数管理页面 -->
+            <div id="page-udf" class="page-content">
+                <div class="main-content">
+                    <!-- UDF 函数管理面板 -->
+                    <section id="udf" class="panel udf-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>UDF 函数管理</h2>
+                </div>
+                <div class="udf-toolbar">
+                    <div class="udf-toolbar-left">
+                        <button id="createUdfBtn" class="btn btn-primary">创建函数</button>
+                        <button id="importUdfBtn" class="btn btn-info">导入函数</button>
+                        <button id="exportUdfBtn" class="btn btn-secondary">导出函数</button>
+                    </div>
+                    <div class="udf-toolbar-right">
+                        <select id="udfFunctionSelect" class="udf-select">
+                            <option value="">选择函数...</option>
+                        </select>
+                        <button id="testUdfBtn" class="btn btn-success">测试函数</button>
+                    </div>
+                </div>
+                <div class="udf-content">
+                    <div class="udf-list-container">
+                        <div class="udf-list-header">
+                            <h3>函数列表</h3>
+                            <input type="text" id="udfSearch" placeholder="搜索函数..." class="udf-search">
+                        </div>
+                        <div id="udfList" class="udf-list"></div>
+                    </div>
+                    <div class="udf-editor-container">
+                        <div class="udf-editor-header">
+                            <h3>函数编辑器</h3>
+                            <div class="udf-editor-actions">
+                                <button id="saveUdfBtn" class="btn btn-primary btn-small">保存</button>
+                                <button id="deleteUdfBtn" class="btn btn-danger btn-small">删除</button>
+                            </div>
+                        </div>
+                        <div class="udf-editor-form">
+                            <div class="form-group">
+                                <label>函数名称：</label>
+                                <input type="text" id="udfName" placeholder="例如: dataTransform" class="udf-input">
+                            </div>
+                            <div class="form-group">
+                                <label>函数描述：</label>
+                                <input type="text" id="udfDescription" placeholder="函数功能描述" class="udf-input">
+                            </div>
+                            <div class="form-group">
+                                <label>函数类型：</label>
+                                <select id="udfType" class="udf-select">
+                                    <option value="transform">数据转换</option>
+                                    <option value="filter">数据过滤</option>
+                                    <option value="aggregate">数据聚合</option>
+                                    <option value="validate">数据验证</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>函数代码：</label>
+                                <textarea id="udfCode" class="udf-code-editor" placeholder="// 输入函数代码&#10;// 函数接收 data 参数，返回处理后的数据&#10;function process(data) {&#10;    return data;&#10;}" rows="12"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>测试输入：</label>
+                                <textarea id="udfTestInput" class="udf-test-input" placeholder="输入测试数据..." rows="4"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>测试输出：</label>
+                                <textarea id="udfTestOutput" class="udf-test-output" readonly rows="4" placeholder="测试结果将显示在这里..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="udf-templates">
+                    <div class="udf-templates-header">
+                        <h3>函数模板库</h3>
+                    </div>
+                    <div id="udfTemplates" class="udf-templates-grid"></div>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 数据管道页面 -->
+            <div id="page-pipeline" class="page-content">
+                <div class="main-content">
+                    <!-- 数据转换管道面板 -->
+                    <section id="pipeline" class="panel pipeline-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>数据转换管道</h2>
+                </div>
+                <div class="pipeline-config">
+                    <div class="form-group">
+                        <label>发送前处理管道：</label>
+                        <div id="sendPipeline" class="pipeline-chain"></div>
+                        <button id="addSendPipelineBtn" class="btn btn-secondary btn-small">添加函数</button>
+                    </div>
+                    <div class="form-group">
+                        <label>接收后处理管道：</label>
+                        <div id="receivePipeline" class="pipeline-chain"></div>
+                        <button id="addReceivePipelineBtn" class="btn btn-secondary btn-small">添加函数</button>
+                    </div>
+                    <div class="button-group">
+                        <button id="enablePipelineBtn" class="btn btn-success">启用管道</button>
+                        <button id="disablePipelineBtn" class="btn btn-danger">禁用管道</button>
+                        <button id="testPipelineBtn" class="btn btn-info">测试管道</button>
+                    </div>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 系统日志页面 -->
+            <div id="page-logs" class="page-content">
+                <div class="main-content">
+                    <!-- 日志面板 -->
+                    <section id="logs" class="panel log-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>系统日志</h2>
+                </div>
+                <div id="logContainer" class="log-container"></div>
+                <div class="button-group">
+                    <button id="clearLogBtn" class="btn btn-secondary">清空日志</button>
+                    <button id="exportLogBtn" class="btn btn-info">导出日志</button>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 系统设置页面 -->
+            <div id="page-settings" class="page-content">
+                <div class="page-header">
+                    <div class="page-header-content">
+                        <div class="page-header-icon">⚙️</div>
+                        <div class="page-header-text">
+                            <h1>系统设置</h1>
+                            <p>管理系统配置、通知、外观和数据管理选项</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="main-content">
+                    <!-- 系统设置面板 -->
+                    <section id="settings" class="panel settings-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>系统设置</h2>
+                </div>
+                <div class="settings-tabs">
+                    <button class="settings-tab active" data-tab="general">常规设置</button>
+                    <button class="settings-tab" data-tab="notifications">通知设置</button>
+                    <button class="settings-tab" data-tab="appearance">外观设置</button>
+                    <button class="settings-tab" data-tab="data">数据管理</button>
+                    <button class="settings-tab" data-tab="about">关于系统</button>
+                </div>
+                <div class="settings-content">
+                    <!-- 常规设置 -->
+                    <div class="settings-tab-content active" id="settings-general">
+                        <div class="form-group">
+                            <label>自动保存间隔（秒）：</label>
+                            <input type="number" id="autoSaveInterval" value="30" min="10" max="300">
+                            <small>系统将自动保存配置和数据</small>
+                        </div>
+                        <div class="form-group">
+                            <label>日志保留天数：</label>
+                            <input type="number" id="logRetentionDays" value="7" min="1" max="30">
+                            <small>超过此天数的日志将被自动清理</small>
+                        </div>
+                        <div class="form-group">
+                            <label>性能监控刷新频率（毫秒）：</label>
+                            <input type="number" id="monitorRefreshRate" value="1000" min="100" max="5000" step="100">
+                            <small>监控数据的更新频率</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="enableAutoConnect">
+                                <span>启动时自动连接</span>
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="enableSoundNotifications">
+                                <span>启用声音通知</span>
+                            </label>
+                        </div>
+                        <button id="saveGeneralSettings" class="btn btn-primary">保存设置</button>
+                    </div>
+
+                    <!-- 通知设置 -->
+                    <div class="settings-tab-content" id="settings-notifications">
+                        <div class="form-group">
+                            <label>告警阈值设置：</label>
+                            <div class="alert-thresholds">
+                                <div class="threshold-item">
+                                    <label>连接断开告警：</label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="alertOnDisconnect" checked>
+                                        <span>启用</span>
+                                    </label>
+                                </div>
+                                <div class="threshold-item">
+                                    <label>数据包丢失率告警阈值（%）：</label>
+                                    <input type="number" id="packetLossThreshold" value="5" min="0" max="100">
+                                </div>
+                                <div class="threshold-item">
+                                    <label>延迟告警阈值（ms）：</label>
+                                    <input type="number" id="rttThreshold" value="200" min="0" max="1000">
+                                </div>
+                                <div class="threshold-item">
+                                    <label>带宽使用率告警阈值（%）：</label>
+                                    <input type="number" id="bandwidthThreshold" value="80" min="0" max="100">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>通知方式：</label>
+                            <div class="notification-methods">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="notifyBrowser" checked>
+                                    <span>浏览器通知</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="notifySound">
+                                    <span>声音提醒</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="notifyEmail">
+                                    <span>邮件通知</span>
+                                </label>
+                            </div>
+                        </div>
+                        <button id="saveNotificationSettings" class="btn btn-primary">保存设置</button>
+                    </div>
+
+                    <!-- 外观设置 -->
+                    <div class="settings-tab-content" id="settings-appearance">
+                        <div class="form-group">
+                            <label>主题选择：</label>
+                            <div class="theme-selector">
+                                <button class="theme-option active" data-theme="dark">
+                                    <span class="theme-preview dark"></span>
+                                    <span>深色主题</span>
+                                </button>
+                                <button class="theme-option" data-theme="light">
+                                    <span class="theme-preview light"></span>
+                                    <span>浅色主题</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>字体大小：</label>
+                            <select id="fontSize">
+                                <option value="small">小</option>
+                                <option value="medium" selected>中</option>
+                                <option value="large">大</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>界面密度：</label>
+                            <select id="uiDensity">
+                                <option value="compact">紧凑</option>
+                                <option value="normal" selected>标准</option>
+                                <option value="comfortable">舒适</option>
+                            </select>
+                        </div>
+                        <button id="saveAppearanceSettings" class="btn btn-primary">保存设置</button>
+                    </div>
+
+                    <!-- 数据管理 -->
+                    <div class="settings-tab-content" id="settings-data">
+                        <div class="form-group">
+                            <label>数据备份：</label>
+                            <div class="data-actions">
+                                <button id="backupDataBtn" class="btn btn-primary">备份所有数据</button>
+                                <button id="restoreDataBtn" class="btn btn-secondary">恢复数据</button>
+                                <button id="exportAllDataBtn" class="btn btn-info">导出所有数据</button>
+                            </div>
+                            <small>备份包括：配置、UDF函数、日志历史等</small>
+                        </div>
+                        <div class="form-group">
+                            <label>数据清理：</label>
+                            <div class="data-actions">
+                                <button id="clearAllLogsBtn" class="btn btn-warning">清空所有日志</button>
+                                <button id="clearHistoryBtn" class="btn btn-warning">清空历史记录</button>
+                                <button id="resetSettingsBtn" class="btn btn-danger">重置所有设置</button>
+                            </div>
+                            <small class="text-warning">⚠️ 这些操作不可恢复，请谨慎操作</small>
+                        </div>
+                        <div class="form-group">
+                            <label>存储使用情况：</label>
+                            <div class="storage-info">
+                                <div class="storage-item">
+                                    <span>配置数据：</span>
+                                    <span id="storageConfig">0 KB</span>
+                                </div>
+                                <div class="storage-item">
+                                    <span>UDF函数：</span>
+                                    <span id="storageUDF">0 KB</span>
+                                </div>
+                                <div class="storage-item">
+                                    <span>日志数据：</span>
+                                    <span id="storageLogs">0 KB</span>
+                                </div>
+                                <div class="storage-item">
+                                    <span>总计：</span>
+                                    <span id="storageTotal">0 KB</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 关于系统 -->
+                    <div class="settings-tab-content" id="settings-about">
+                        <div class="about-content">
+                            <div class="about-header">
+                                <div class="about-logo">⚡</div>
+                                <h3>UDT 网络传输控制台</h3>
+                                <p class="version">版本 4.0.0</p>
+                            </div>
+                            <div class="about-info">
+                                <div class="info-item">
+                                    <strong>系统信息：</strong>
+                                    <div id="systemInfo"></div>
+                                </div>
+                                <div class="info-item">
+                                    <strong>浏览器信息：</strong>
+                                    <div id="browserInfo"></div>
+                                </div>
+                                <div class="info-item">
+                                    <strong>快捷键：</strong>
+                                    <div class="shortcuts-list">
+                                        <div class="shortcut-item"><kbd>Ctrl</kbd> + <kbd>S</kbd> - 保存配置</div>
+                                        <div class="shortcut-item"><kbd>Ctrl</kbd> + <kbd>K</kbd> - 快速搜索</div>
+                                        <div class="shortcut-item"><kbd>Ctrl</kbd> + <kbd>L</kbd> - 清空日志</div>
+                                        <div class="shortcut-item"><kbd>Esc</kbd> - 关闭对话框</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="about-links">
+                                <a href="#" id="helpLink" class="btn btn-info">使用帮助</a>
+                                <a href="#" id="feedbackLink" class="btn btn-secondary">反馈建议</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 快捷操作页面 -->
+            <div id="page-quick" class="page-content">
+                <div class="main-content">
+                    <!-- 快捷操作面板 -->
+                    <section class="panel quick-actions-panel">
+                        <div class="panel-header">
+                            <div class="panel-icon minimal-icon"></div>
+                            <h2>快捷操作</h2>
+                        </div>
+                        <div class="quick-actions-grid">
+                            <button class="quick-action-btn" data-action="quick-connect">
+                                <span class="action-icon">🔌</span>
+                                <span class="action-text">快速连接</span>
+                            </button>
+                            <button class="quick-action-btn" data-action="quick-disconnect">
+                                <span class="action-icon">🔌</span>
+                                <span class="action-text">断开连接</span>
+                            </button>
+                            <button class="quick-action-btn" data-action="quick-monitor">
+                                <span class="action-icon">📊</span>
+                                <span class="action-text">开始监控</span>
+                            </button>
+                            <button class="quick-action-btn" data-action="quick-export">
+                                <span class="action-icon">📤</span>
+                                <span class="action-text">导出数据</span>
+                            </button>
+                            <button class="quick-action-btn" data-action="quick-clear">
+                                <span class="action-icon">🗑️</span>
+                                <span class="action-text">清空日志</span>
+                            </button>
+                            <button class="quick-action-btn" data-action="quick-settings">
+                                <span class="action-icon">⚙️</span>
+                                <span class="action-text">系统设置</span>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+                </div>
+            </div>
+
+            <!-- 统计报表页面 -->
+            <div id="page-reports" class="page-content">
+                <div class="page-header">
+                    <div class="page-header-content">
+                        <div class="page-header-icon">📈</div>
+                        <div class="page-header-text">
+                            <h1>统计报表</h1>
+                            <p>生成和查看系统性能、连接和数据的统计报表</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="main-content">
+                    <!-- 数据统计报表面板 -->
+                    <section id="reports" class="panel reports-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>数据统计报表</h2>
+                    <div class="panel-header-actions">
+                        <button id="generateReportBtn" class="btn btn-primary btn-small">生成报表</button>
+                        <button id="exportReportBtn" class="btn btn-info btn-small">导出报表</button>
+                    </div>
+                </div>
+                <div class="reports-content">
+                    <div class="report-filters">
+                        <div class="form-group">
+                            <label>时间范围：</label>
+                            <select id="reportTimeRange">
+                                <option value="today">今天</option>
+                                <option value="week">最近一周</option>
+                                <option value="month">最近一月</option>
+                                <option value="custom">自定义</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="customDateRange" style="display: none;">
+                            <label>日期范围：</label>
+                            <input type="date" id="reportStartDate">
+                            <span>至</span>
+                            <input type="date" id="reportEndDate">
+                        </div>
+                        <div class="form-group">
+                            <label>报表类型：</label>
+                            <select id="reportType">
+                                <option value="summary">汇总报表</option>
+                                <option value="performance">性能分析</option>
+                                <option value="connection">连接统计</option>
+                                <option value="detailed">详细报表</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="reportContent" class="report-content">
+                        <div class="report-placeholder">
+                            <p>点击"生成报表"按钮生成统计报表</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 连接历史页面 -->
+            <div id="page-connections" class="page-content">
+                <div class="page-header">
+                    <div class="page-header-content">
+                        <div class="page-header-icon">🔗</div>
+                        <div class="page-header-text">
+                            <h1>连接历史</h1>
+                            <p>查看和管理所有历史连接记录</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="main-content">
+                    <!-- 连接历史管理面板 -->
+                    <section id="connections" class="panel connections-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>连接历史</h2>
+                    <div class="panel-header-actions">
+                        <button id="clearConnectionsBtn" class="btn btn-secondary btn-small">清空历史</button>
+                    </div>
+                </div>
+                <div class="connections-content">
+                    <div class="connections-table-container">
+                        <table class="connections-table">
+                            <thead>
+                                <tr>
+                                    <th>时间</th>
+                                    <th>地址</th>
+                                    <th>端口</th>
+                                    <th>模式</th>
+                                    <th>状态</th>
+                                    <th>持续时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="connectionsTableBody">
+                                <tr class="table-empty">
+                                    <td colspan="7">暂无连接历史记录</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 配置管理页面 -->
+            <div id="page-profiles" class="page-content">
+                <div class="main-content">
+                    <!-- 配置文件管理面板 -->
+                    <section id="profiles" class="panel profiles-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>配置文件管理</h2>
+                    <div class="panel-header-actions">
+                        <button id="createProfileBtn" class="btn btn-primary btn-small">创建配置</button>
+                    </div>
+                </div>
+                <div class="profiles-content">
+                    <div class="profiles-list" id="profilesList">
+                        <div class="profile-empty">暂无配置文件，点击"创建配置"开始</div>
+                    </div>
+                    <div class="profile-editor" id="profileEditor" style="display: none;">
+                        <div class="form-group">
+                            <label>配置名称：</label>
+                            <input type="text" id="profileName" placeholder="例如: 高速传输配置">
+                        </div>
+                        <div class="form-group">
+                            <label>配置描述：</label>
+                            <textarea id="profileDescription" rows="3" placeholder="配置说明..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>UDT参数：</label>
+                            <div class="profile-config-grid">
+                                <div class="form-group">
+                                    <label>MSS：</label>
+                                    <input type="number" id="profileMSS" value="1500">
+                                </div>
+                                <div class="form-group">
+                                    <label>发送缓冲区：</label>
+                                    <input type="number" id="profileSndBuf" value="10000000">
+                                </div>
+                                <div class="form-group">
+                                    <label>接收缓冲区：</label>
+                                    <input type="number" id="profileRcvBuf" value="10000000">
+                                </div>
+                                <div class="form-group">
+                                    <label>最大带宽：</label>
+                                    <input type="number" id="profileMaxBW" value="12500000">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="button-group">
+                            <button id="saveProfileBtn" class="btn btn-primary">保存配置</button>
+                            <button id="cancelProfileBtn" class="btn btn-secondary">取消</button>
+                            <button id="applyProfileBtn" class="btn btn-success">应用配置</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 健康检查页面 -->
+            <div id="page-health" class="page-content">
+                <div class="page-header">
+                    <div class="page-header-content">
+                        <div class="page-header-icon">💚</div>
+                        <div class="page-header-text">
+                            <h1>健康检查</h1>
+                            <p>实时监控系统运行状态和健康指标</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="main-content">
+                    <!-- 系统健康检查面板 -->
+                    <section id="health" class="panel health-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>系统健康检查</h2>
+                    <div class="panel-header-actions">
+                        <button id="refreshHealthBtn" class="btn btn-secondary btn-small">刷新</button>
+                    </div>
+                </div>
+                <div class="health-content">
+                    <div class="health-grid">
+                        <div class="health-item">
+                            <div class="health-icon health-good">✓</div>
+                            <div class="health-info">
+                                <div class="health-label">系统状态</div>
+                                <div class="health-value" id="healthSystem">正常</div>
+                            </div>
+                        </div>
+                        <div class="health-item">
+                            <div class="health-icon health-good">✓</div>
+                            <div class="health-info">
+                                <div class="health-label">网络连接</div>
+                                <div class="health-value" id="healthNetwork">正常</div>
+                            </div>
+                        </div>
+                        <div class="health-item">
+                            <div class="health-icon health-good">✓</div>
+                            <div class="health-info">
+                                <div class="health-label">内存使用</div>
+                                <div class="health-value" id="healthMemory">正常</div>
+                            </div>
+                        </div>
+                        <div class="health-item">
+                            <div class="health-icon health-good">✓</div>
+                            <div class="health-info">
+                                <div class="health-label">存储空间</div>
+                                <div class="health-value" id="healthStorage">正常</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="health-details">
+                        <h3>详细信息</h3>
+                        <div id="healthDetails" class="health-details-content"></div>
+                    </div>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 网络诊断页面 -->
+            <div id="page-diagnostics" class="page-content">
+                <div class="page-header">
+                    <div class="page-header-content">
+                        <div class="page-header-icon">🔍</div>
+                        <div class="page-header-text">
+                            <h1>网络诊断</h1>
+                            <p>测试网络连接、带宽和延迟性能</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="main-content">
+                    <!-- 网络诊断工具面板 -->
+                    <section id="diagnostics" class="panel diagnostics-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>网络诊断工具</h2>
+                </div>
+                <div class="diagnostics-content">
+                    <div class="diagnostics-tools">
+                        <div class="diagnostic-tool">
+                            <h3>连接测试</h3>
+                            <div class="form-group">
+                                <label>目标地址：</label>
+                                <input type="text" id="pingTarget" placeholder="127.0.0.1" value="127.0.0.1">
+                            </div>
+                            <div class="form-group">
+                                <label>端口：</label>
+                                <input type="number" id="pingPort" placeholder="9000" value="9000">
+                            </div>
+                            <button id="pingTestBtn" class="btn btn-primary">开始测试</button>
+                            <div id="pingResult" class="diagnostic-result"></div>
+                        </div>
+                        <div class="diagnostic-tool">
+                            <h3>带宽测试</h3>
+                            <div class="form-group">
+                                <label>测试时长（秒）：</label>
+                                <input type="number" id="bandwidthTestDuration" value="10" min="1" max="60">
+                            </div>
+                            <button id="bandwidthTestBtn" class="btn btn-primary">开始测试</button>
+                            <div id="bandwidthResult" class="diagnostic-result"></div>
+                        </div>
+                        <div class="diagnostic-tool">
+                            <h3>延迟测试</h3>
+                            <div class="form-group">
+                                <label>测试次数：</label>
+                                <input type="number" id="latencyTestCount" value="10" min="1" max="100">
+                            </div>
+                            <button id="latencyTestBtn" class="btn btn-primary">开始测试</button>
+                            <div id="latencyResult" class="diagnostic-result"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 定时任务页面 -->
+            <div id="page-scheduler" class="page-content">
+                <div class="page-header">
+                    <div class="page-header-content">
+                        <div class="page-header-icon">⏰</div>
+                        <div class="page-header-text">
+                            <h1>定时任务</h1>
+                            <p>创建和管理自动化定时任务</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="main-content">
+                    <!-- 定时任务面板 -->
+                    <section id="scheduler" class="panel scheduler-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>定时任务</h2>
+                    <div class="panel-header-actions">
+                        <button id="createTaskBtn" class="btn btn-primary btn-small">创建任务</button>
+                    </div>
+                </div>
+                <div class="scheduler-content">
+                    <div class="tasks-list" id="tasksList">
+                        <div class="task-empty">暂无定时任务</div>
+                    </div>
+                    <div class="task-editor" id="taskEditor" style="display: none;">
+                        <div class="form-group">
+                            <label>任务名称：</label>
+                            <input type="text" id="taskName" placeholder="例如: 每日数据备份">
+                        </div>
+                        <div class="form-group">
+                            <label>任务类型：</label>
+                            <select id="taskType">
+                                <option value="backup">数据备份</option>
+                                <option value="export">导出数据</option>
+                                <option value="clear">清理日志</option>
+                                <option value="connect">自动连接</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>执行时间：</label>
+                            <input type="time" id="taskTime">
+                        </div>
+                        <div class="form-group">
+                            <label>重复周期：</label>
+                            <select id="taskRepeat">
+                                <option value="once">仅一次</option>
+                                <option value="daily">每天</option>
+                                <option value="weekly">每周</option>
+                                <option value="monthly">每月</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="taskEnabled" checked>
+                                <span>启用任务</span>
+                            </label>
+                        </div>
+                        <div class="button-group">
+                            <button id="saveTaskBtn" class="btn btn-primary">保存任务</button>
+                            <button id="cancelTaskBtn" class="btn btn-secondary">取消</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+                </div>
+            </div>
+
+            <!-- 审计日志页面 -->
+            <div id="page-audit" class="page-content">
+                <div class="page-header">
+                    <div class="page-header-content">
+                        <div class="page-header-icon">📋</div>
+                        <div class="page-header-text">
+                            <h1>审计日志</h1>
+                            <p>查看系统操作记录和审计信息</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="main-content">
+                    <!-- 操作审计日志面板 -->
+                    <section id="audit" class="panel audit-panel section-anchor">
+                <div class="panel-header">
+                    <div class="panel-icon minimal-icon"></div>
+                    <h2>操作审计日志</h2>
+                    <div class="panel-header-actions">
+                        <button id="exportAuditBtn" class="btn btn-info btn-small">导出审计日志</button>
+                        <button id="clearAuditBtn" class="btn btn-secondary btn-small">清空日志</button>
+                    </div>
+                </div>
+                <div class="audit-content">
+                    <div class="audit-filters">
+                        <div class="form-group">
+                            <label>操作类型：</label>
+                            <select id="auditTypeFilter">
+                                <option value="all">全部</option>
+                                <option value="connect">连接操作</option>
+                                <option value="config">配置操作</option>
+                                <option value="data">数据传输</option>
+                                <option value="system">系统操作</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>用户：</label>
+                            <select id="auditUserFilter">
+                                <option value="all">全部用户</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="audit-table-container">
+                        <table class="audit-table">
+                            <thead>
+                                <tr>
+                                    <th>时间</th>
+                                    <th>用户</th>
+                                    <th>操作类型</th>
+                                    <th>操作内容</th>
+                                    <th>结果</th>
+                                    <th>IP地址</th>
+                                </tr>
+                            </thead>
+                            <tbody id="auditTableBody">
+                                <tr class="table-empty">
+                                    <td colspan="6">暂无审计日志</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            </div>
+        </div>
+
+        <!-- 告警通知面板（全局，所有页面共享） -->
+        <div id="alertsPanel" class="alerts-panel"></div>
+        </div>
+    </div>
+    </div>
+
+    <!-- 回到顶部按钮 -->
+    <button id="backToTop" class="back-to-top" title="回到顶部">
+        <span>↑</span>
+    </button>
+
+    <!-- 全局搜索模态框 -->
+    <div id="globalSearchModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content search-modal">
+            <div class="search-header">
+                <div class="search-input-wrapper">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="globalSearchInput" class="search-input" placeholder="搜索功能、配置、日志... (输入 ? 查看帮助)" autocomplete="off">
+                    <kbd class="search-hint">Ctrl+K</kbd>
+                </div>
+                <button class="modal-close" id="closeSearchModal">✕</button>
+            </div>
+            <div id="searchResults" class="search-results">
+                <div class="search-categories">
+                    <div class="search-category">
+                        <h3>功能</h3>
+                        <div class="search-items" id="searchFunctions"></div>
+                    </div>
+                    <div class="search-category">
+                        <h3>配置</h3>
+                        <div class="search-items" id="searchConfigs"></div>
+                    </div>
+                    <div class="search-category">
+                        <h3>最近使用</h3>
+                        <div class="search-items" id="searchRecent"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知中心模态框 -->
+    <div id="notificationsModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content notifications-modal">
+            <div class="notifications-header">
+                <h2>通知中心</h2>
+                <div class="notifications-actions">
+                    <button id="markAllReadBtn" class="btn btn-secondary btn-small">全部已读</button>
+                    <button id="clearNotificationsBtn" class="btn btn-secondary btn-small">清空</button>
+                    <button class="modal-close" id="closeNotificationsModal">✕</button>
+                </div>
+            </div>
+            <div id="notificationsList" class="notifications-list">
+                <div class="notifications-empty">暂无通知</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 快捷命令面板 -->
+    <div id="commandPalette" class="modal-overlay" style="display: none;">
+        <div class="modal-content command-palette-modal">
+            <div class="command-header">
+                <div class="command-input-wrapper">
+                    <span class="command-icon">⌘</span>
+                    <input type="text" id="commandInput" class="command-input" placeholder="输入命令或搜索... (输入 ? 查看所有命令)" autocomplete="off">
+                </div>
+                <button class="modal-close" id="closeCommandPalette">✕</button>
+            </div>
+            <div id="commandResults" class="command-results">
+                <div class="command-group">
+                    <div class="command-item" data-command="connect">
+                        <span class="command-icon">🔌</span>
+                        <div class="command-info">
+                            <div class="command-name">连接</div>
+                            <div class="command-desc">建立新的连接</div>
+                        </div>
+                        <kbd>Ctrl+N</kbd>
+                    </div>
+                    <div class="command-item" data-command="monitor">
+                        <span class="command-icon">📊</span>
+                        <div class="command-info">
+                            <div class="command-name">开始监控</div>
+                            <div class="command-desc">启动性能监控</div>
+                        </div>
+                    </div>
+                    <div class="command-item" data-command="export">
+                        <span class="command-icon">📤</span>
+                        <div class="command-info">
+                            <div class="command-name">导出数据</div>
+                            <div class="command-desc">导出当前数据</div>
+                        </div>
+                    </div>
+                    <div class="command-item" data-command="settings">
+                        <span class="command-icon">⚙️</span>
+                        <div class="command-info">
+                            <div class="command-name">系统设置</div>
+                            <div class="command-desc">打开系统设置</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/modules/ai-chat.js"></script>
+    <script src="js/modules/ai-chat-ui.js"></script>
+    <script src="js/modules/connection.js"></script>
+    <script src="js/modules/monitor.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+
+

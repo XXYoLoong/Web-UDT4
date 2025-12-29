@@ -1,0 +1,294 @@
+/* ============================================
+   欢迎页面样式
+   ============================================ */
+.welcome-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, 
+        rgba(37, 99, 235, 0.15) 0%, 
+        rgba(139, 92, 246, 0.15) 50%,
+        rgba(37, 99, 235, 0.15) 100%);
+    backdrop-filter: blur(10px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.5s ease-out;
+}
+
+[data-theme="light"] .welcome-overlay {
+    background: linear-gradient(135deg, 
+        rgba(37, 99, 235, 0.08) 0%, 
+        rgba(139, 92, 246, 0.08) 50%,
+        rgba(37, 99, 235, 0.08) 100%);
+}
+
+.welcome-container {
+    background: var(--bg-card, #1f2937);
+    border-radius: var(--radius-lg, 16px);
+    padding: 3rem 4rem;
+    max-width: 600px;
+    width: 90%;
+    text-align: center;
+    box-shadow: var(--shadow-xl, 0 20px 25px -5px rgba(0, 0, 0, 0.6));
+    border: 1px solid var(--border-color, #374151);
+    position: relative;
+    overflow: hidden;
+    animation: slideUp 0.6s ease-out;
+}
+
+.welcome-container::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.1) 0%, transparent 70%);
+    animation: rotate 20s linear infinite;
+    pointer-events: none;
+}
+
+.welcome-icon {
+    font-size: 5rem;
+    margin-bottom: 1.5rem;
+    display: inline-block;
+    animation: bounce 2s ease-in-out infinite;
+    filter: drop-shadow(0 4px 8px rgba(37, 99, 235, 0.3));
+}
+
+.welcome-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--text-primary, #f9fafb);
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--primary-color, #2563eb) 0%, var(--info-color, #06b6d4) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+    z-index: 1;
+}
+
+[data-theme="light"] .welcome-title {
+    background: linear-gradient(135deg, var(--primary-color, #2563eb) 0%, var(--info-color, #06b6d4) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.welcome-subtitle {
+    font-size: 1.125rem;
+    color: var(--text-secondary, #9ca3af);
+    margin-bottom: 2.5rem;
+    line-height: 1.6;
+    position: relative;
+    z-index: 1;
+}
+
+.welcome-message {
+    font-size: 1rem;
+    color: var(--text-muted, #6b7280);
+    margin-bottom: 2.5rem;
+    line-height: 1.8;
+    position: relative;
+    z-index: 1;
+}
+
+.welcome-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 1;
+}
+
+.welcome-btn {
+    padding: 1rem 2.5rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    border-radius: var(--radius-md, 12px);
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.4));
+    position: relative;
+    overflow: hidden;
+}
+
+.welcome-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s;
+}
+
+.welcome-btn:hover::before {
+    left: 100%;
+}
+
+.welcome-btn-primary {
+    background: linear-gradient(135deg, var(--primary-color, #2563eb) 0%, var(--primary-dark, #1d4ed8) 100%);
+    color: white;
+}
+
+.welcome-btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(37, 99, 235, 0.4);
+}
+
+.welcome-btn-primary:active {
+    transform: translateY(0);
+}
+
+.welcome-btn-secondary {
+    background: var(--bg-secondary, #111827);
+    color: var(--text-primary, #f9fafb);
+    border: 1px solid var(--border-color, #374151);
+}
+
+.welcome-btn-secondary:hover {
+    background: var(--bg-card-hover, #374151);
+    border-color: var(--primary-color, #2563eb);
+    transform: translateY(-2px);
+}
+
+.welcome-features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--border-color, #374151);
+    position: relative;
+    z-index: 1;
+}
+
+.welcome-feature {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.welcome-feature-icon {
+    font-size: 2rem;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-secondary, #111827);
+    border-radius: 50%;
+    border: 2px solid var(--border-color, #374151);
+    transition: all 0.3s ease;
+}
+
+.welcome-feature:hover .welcome-feature-icon {
+    border-color: var(--primary-color, #2563eb);
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.welcome-feature-text {
+    font-size: 0.875rem;
+    color: var(--text-secondary, #9ca3af);
+    font-weight: 500;
+}
+
+/* 动画 */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes bounce {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes rotate {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .welcome-container {
+        padding: 2rem 2rem;
+        max-width: 90%;
+    }
+
+    .welcome-title {
+        font-size: 2rem;
+    }
+
+    .welcome-subtitle {
+        font-size: 1rem;
+    }
+
+    .welcome-icon {
+        font-size: 4rem;
+    }
+
+    .welcome-btn {
+        padding: 0.875rem 2rem;
+        font-size: 1rem;
+    }
+
+    .welcome-features {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+}
+
+/* 白天模式适配 */
+[data-theme="light"] .welcome-container {
+    background: var(--bg-card, #fffef9);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="light"] .welcome-btn-secondary {
+    background: var(--bg-secondary, #fefcf8);
+    color: var(--text-primary, #1a1814);
+}
+
+[data-theme="light"] .welcome-feature-icon {
+    background: var(--bg-secondary, #fefcf8);
+    border-color: var(--border-color, #e8e4d9);
+}
+
